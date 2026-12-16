@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import mascotImg from "@/assets/claude_mascot.png.asset.json";
 import { disposeObject3D, isSoftwareRenderer, startThreeLoop } from "@/lib/three-utils";
 
@@ -32,9 +31,9 @@ export function DancingClaude3D({
     }
 
     const isSw = isSoftwareRenderer(renderer);
-    renderer.setPixelRatio(isSw ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(isSw ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.06;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
@@ -42,34 +41,32 @@ export function DancingClaude3D({
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = 0.6;
 
-    // Pulled-back camera + responsive aspect framing so Claude moves freely without canvas clipping
+    // Pulled-back camera + responsive aspect framing so Claude moves freely without covering surroundings
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 45);
-    camera.position.set(0, 0.15, labCoat ? 6.1 : 5.8);
-    camera.lookAt(0, -0.02, 0);
+    camera.position.set(0, 0.12, labCoat ? 6.9 : 5.8);
+    camera.lookAt(0, -0.04, 0);
 
-    const key = new THREE.DirectionalLight(0xffffff, 1.32);
+    const key = new THREE.DirectionalLight(0xffffff, 1.65);
     key.position.set(4, 6, 7.5);
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a5f, 0.68);
-    const warmRim = new THREE.PointLight(0xf4a285, 7, 18);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.8);
+    fill.position.set(-4, -2, 5);
+    const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x1e293b, 0.95);
+    const warmRim = new THREE.PointLight(0xfb923c, 9, 18);
     warmRim.position.set(-4.5, 2.2, 3.5);
-    const coolRim = new THREE.PointLight(0x38bdf8, 6, 18);
+    const coolRim = new THREE.PointLight(0x3b82f6, 7, 18);
     coolRim.position.set(4.5, 1.5, 3.5);
-    scene.add(key, hemi, warmRim, coolRim);
+    scene.add(key, fill, hemi, warmRim, coolRim);
 
-    // Calibrated Anthropic terracotta
+    // Vibrant Claude Orange
     const terracottaMat = new THREE.MeshPhysicalMaterial({
-      color: 0xd26e4e,
+      color: 0xf26b29,
       emissive: 0x000000,
       emissiveIntensity: 0,
-      roughness: 0.42,
-      metalness: 0.02,
-      clearcoat: 0.24,
-      clearcoatRoughness: 0.26,
+      roughness: 0.4,
+      metalness: 0.04,
+      clearcoat: 0.26,
+      clearcoatRoughness: 0.24,
     });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
@@ -261,15 +258,15 @@ export function DancingClaude3D({
       return pivot;
     });
 
-    mascotRoot.scale.setScalar(labCoat ? 1.18 : 1.08);
+    mascotRoot.scale.setScalar(labCoat ? 0.86 : 1.08);
 
     // Soft glowing holographic clinical floor halo (never looks like a hard cropped pedestal)
     const floorHalo = new THREE.Mesh(
       new THREE.RingGeometry(1.15, 1.56, 56),
       new THREE.MeshBasicMaterial({
-        color: 0x2dd4bf,
+        color: 0xfacc15,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.36,
         side: THREE.DoubleSide,
       }),
     );
@@ -279,9 +276,9 @@ export function DancingClaude3D({
     const floorInner = new THREE.Mesh(
       new THREE.CircleGeometry(1.15, 48),
       new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
+        color: 0xf97316,
         transparent: true,
-        opacity: 0.12,
+        opacity: 0.14,
         side: THREE.DoubleSide,
       }),
     );
@@ -292,7 +289,7 @@ export function DancingClaude3D({
     // Wide celebration sparkles + tiny capsules floating across the open stage
     const sparkGroup = new THREE.Group();
     const sparkGeo = new THREE.OctahedronGeometry(0.072, 0);
-    const sparkColors = [0x38bdf8, 0x2dd4bf, 0xf4a285, 0xffffff];
+    const sparkColors = [0xfacc15, 0xf97316, 0x3b82f6, 0xffffff];
     const sparks = Array.from({ length: 16 }, (_, i) => {
       const m = new THREE.Mesh(
         sparkGeo,
@@ -315,7 +312,7 @@ export function DancingClaude3D({
       const h = Math.max(1, el.clientHeight);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      const baseZ = labCoat ? 6.1 : 5.8;
+      const baseZ = labCoat ? 6.9 : 5.8;
       camera.position.z = w / h < 1.05 ? baseZ + 0.9 : baseZ;
       camera.updateProjectionMatrix();
     };
@@ -340,8 +337,8 @@ export function DancingClaude3D({
           ? Math.sin(((spinPhase - 0.78) / 0.22) * Math.PI * 0.5) * Math.PI * 2
           : 0;
 
-      mascotRoot.position.y = -0.06 + bounce * 0.25;
-      mascotRoot.position.x = Math.sin(beat * 0.5) * (labCoat ? 0.36 : 0.14);
+      mascotRoot.position.y = -0.08 + bounce * 0.22;
+      mascotRoot.position.x = Math.sin(beat * 0.5) * (labCoat ? 0.22 : 0.14);
       mascotRoot.rotation.y = Math.sin(beat * 0.5) * 0.38 + twirl;
       mascotRoot.rotation.z = Math.sin(beat * 0.5) * 0.065;
 
@@ -381,8 +378,6 @@ export function DancingClaude3D({
       ro.disconnect();
       renderer.domElement.removeEventListener("webglcontextlost", onLost);
       disposeObject3D(scene);
-      envTex.dispose();
-      pmrem.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === el) el.removeChild(renderer.domElement);
     };

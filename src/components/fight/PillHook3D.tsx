@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { disposeObject3D, isSoftwareRenderer, startThreeLoop } from "@/lib/three-utils";
 import { sfx } from "@/lib/sfx";
 
@@ -74,7 +73,7 @@ export function PillHook3D({
     }
 
     const isSw = isSoftwareRenderer(renderer);
-    renderer.setPixelRatio(isSw ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(isSw ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -84,26 +83,24 @@ export function PillHook3D({
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = 1.12;
 
     // Wide full-screen camera so bursting halves and particles travel cleanly across the entire page
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
     let baseCamZ = 8.4;
     camera.position.set(0, 0.08, baseCamZ);
 
-    const key = new THREE.DirectionalLight(0xffffff, 1.45);
+    const key = new THREE.DirectionalLight(0xffffff, 1.9);
     key.position.set(4, 7, 7);
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a5f, 0.72);
-    const blueSide = new THREE.PointLight(0x3b82f6, 26, 22);
+    const fill = new THREE.DirectionalLight(0xfef9c3, 0.85);
+    fill.position.set(-4, -3, 6);
+    const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x0f172a, 1.05);
+    const blueSide = new THREE.PointLight(0x3b82f6, 30, 22);
     blueSide.position.set(-5.5, 1.2, 3.5);
-    const orangeSide = new THREE.PointLight(0xd97757, 26, 22);
+    const orangeSide = new THREE.PointLight(0xf97316, 30, 22);
     orangeSide.position.set(5.5, 1.2, 3.5);
-    const burstLight = new THREE.PointLight(0x38bdf8, 0, 22);
+    const burstLight = new THREE.PointLight(0xfacc15, 0, 22);
     burstLight.position.set(0, 0, 2.5);
-    scene.add(key, hemi, blueSide, orangeSide, burstLight);
+    scene.add(key, fill, hemi, blueSide, orangeSide, burstLight);
 
     // High-detail realistic clinical two-tone capsule with metallic dosage band & inner liner
     const R = 0.54;
@@ -163,11 +160,11 @@ export function PillHook3D({
     };
 
     const leftHalf = makeHalf(0x3b82f6, 0x93c5fd, 1);
-    const rightHalf = makeHalf(0xd97757, 0xfdba74, -1);
+    const rightHalf = makeHalf(0xf97316, 0xfdba74, -1);
 
     // Glowing fracture seam ring
     const seamRingMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0xfacc15,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
@@ -177,7 +174,7 @@ export function PillHook3D({
 
     // Luminous core bloom sphere
     const coreFlashMat = new THREE.MeshBasicMaterial({
-      color: 0xe0f2fe,
+      color: 0xfef08a,
       transparent: true,
       opacity: 0,
     });
@@ -186,7 +183,7 @@ export function PillHook3D({
 
     // Dual counter-tilted shockwave rings sweeping wide across viewport
     const shockMatA = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0x3b82f6,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
@@ -195,7 +192,7 @@ export function PillHook3D({
     shockA.visible = false;
 
     const shockMatB = new THREE.MeshBasicMaterial({
-      color: 0xf4a285,
+      color: 0xf97316,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
@@ -207,7 +204,7 @@ export function PillHook3D({
     const coreGroup = new THREE.Group();
     const sphereGeo = new THREE.SphereGeometry(0.064, 12, 12);
     const crystalGeo = new THREE.OctahedronGeometry(0.076, 0);
-    const beadColors = [0x38bdf8, 0x2dd4bf, 0xf8fafc, 0x60a5fa, 0xf4a285];
+    const beadColors = [0x3b82f6, 0xf97316, 0xfacc15, 0x60a5fa, 0xfb923c];
     const beads: {
       mesh: THREE.Mesh;
       dir: THREE.Vector3;
@@ -250,19 +247,19 @@ export function PillHook3D({
     pill.scale.setScalar(1.42);
     scene.add(pill);
 
-    // Twin sleek orbital clinical scanner rings
+    // Twin sleek orbital scanner rings (Gemini Blue + Claude Orange)
     const ringMatA = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0x3b82f6,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.4,
     });
     const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.014, 12, 80), ringMatA);
     ringA.rotation.set(Math.PI * 0.38, 0.25, 0);
 
     const ringMatB = new THREE.MeshBasicMaterial({
-      color: 0x2dd4bf,
+      color: 0xf97316,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.3,
     });
     const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.74, 0.01, 10, 80), ringMatB);
     ringB.rotation.set(-Math.PI * 0.32, -0.35, 0);
@@ -400,8 +397,6 @@ export function PillHook3D({
       window.removeEventListener("pointermove", onPointer);
       renderer.domElement.removeEventListener("webglcontextlost", onLost);
       disposeObject3D(scene);
-      envTex.dispose();
-      pmrem.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === el) el.removeChild(renderer.domElement);
     };

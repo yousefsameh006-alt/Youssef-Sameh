@@ -129,7 +129,11 @@ export function FightRound({
           <div className="banner-stack">
             <div className="banner banner-finish">FINISH IT!</div>
             {koDone && <div className="banner banner-ko">K.O.</div>}
-            {koDone && <div className="banner banner-wins">{NAMES[round.winner]} WINS</div>}
+            {koDone && (
+              <div className={`banner banner-wins banner-wins-${round.winner}`}>
+                {NAMES[round.winner]} WINS
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -157,7 +161,7 @@ export function FightRound({
             </article>
           </>
         ) : isKO ? (
-          <p className={`ex-overall ${koDone ? "show" : ""}`}>
+          <p className={`ex-overall ex-overall-${round.winner} ${koDone ? "show" : ""}`}>
             <b>Round {round.number} Verdict:</b> {round.overall}
             {round.number === 1 && <em> Round loser: {NAMES[loser]} — Pathology scored a draw.</em>}
           </p>

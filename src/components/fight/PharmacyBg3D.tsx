@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { disposeObject3D, isSoftwareRenderer, startThreeLoop } from "@/lib/three-utils";
 
@@ -39,14 +39,14 @@ function makeCapsuleMesh(
     roughness: 0.24,
     metalness: 0.08,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.34,
   });
   const matB = new THREE.MeshStandardMaterial({
     color: colorB,
     roughness: 0.26,
     metalness: 0.08,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.34,
   });
   const seam = new THREE.Mesh(
     new THREE.CylinderGeometry(radius * 1.02, radius * 1.02, radius * 0.12, 20),
@@ -55,7 +55,7 @@ function makeCapsuleMesh(
       roughness: 0.3,
       metalness: 0.4,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.3,
     }),
   );
 
@@ -70,13 +70,13 @@ function makeScoredTablet(radius: number, color: number): THREE.Group {
     roughness: 0.35,
     metalness: 0.05,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.3,
   });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, radius * 0.4, 22), mat);
   body.rotation.x = Math.PI / 2;
   const groove = new THREE.Mesh(
     new THREE.BoxGeometry(radius * 1.72, radius * 0.09, radius * 0.44),
-    new THREE.MeshBasicMaterial({ color: 0x1e3a60, transparent: true, opacity: 0.24 }),
+    new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.35 }),
   );
   g.add(body, groove);
   return g;
@@ -92,7 +92,7 @@ function makeMedicalVial(scale: number, liquidColor: number): THREE.Group {
       roughness: 0.18,
       metalness: 0.12,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.2,
       depthWrite: false,
     }),
   );
@@ -102,10 +102,10 @@ function makeMedicalVial(scale: number, liquidColor: number): THREE.Group {
     new THREE.MeshStandardMaterial({
       color: liquidColor,
       emissive: liquidColor,
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.28,
       roughness: 0.25,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.36,
     }),
   );
   liquid.position.y = -0.14 * scale;
@@ -202,7 +202,7 @@ function makeMedicalCross(size: number, color: number): THREE.Group {
     bevelEnabled: true,
     bevelThickness: size * 0.04,
     bevelSize: size * 0.03,
-    bevelSegments: 2,
+    bevelSegments: 1,
   });
   geo.center();
 
@@ -255,7 +255,7 @@ function makeDnaHelix(height: number, radius: number): THREE.Group {
   const turns = 2.2;
   const ptsA: THREE.Vector3[] = [];
   const ptsB: THREE.Vector3[] = [];
-  const steps = 32;
+  const steps = 20;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const y = (t - 0.5) * height;
@@ -269,31 +269,31 @@ function makeDnaHelix(height: number, radius: number): THREE.Group {
   const curveB = new THREE.CatmullRomCurve3(ptsB);
 
   const matA = new THREE.MeshStandardMaterial({
-    color: 0x7dd3fc,
-    emissive: 0x0284c7,
-    emissiveIntensity: 0.15,
+    color: 0x60a5fa,
+    emissive: 0x1d4ed8,
+    emissiveIntensity: 0.24,
     roughness: 0.3,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.32,
   });
   const matB = new THREE.MeshStandardMaterial({
-    color: 0xf4a285,
-    emissive: 0x9a3412,
-    emissiveIntensity: 0.14,
+    color: 0xfb923c,
+    emissive: 0xc2410c,
+    emissiveIntensity: 0.24,
     roughness: 0.3,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.32,
   });
   const rungMat = new THREE.MeshStandardMaterial({
-    color: 0x5eead4,
+    color: 0xfacc15,
     roughness: 0.35,
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.24,
   });
 
   g.add(
-    new THREE.Mesh(new THREE.TubeGeometry(curveA, 34, 0.072, 6, false), matA),
-    new THREE.Mesh(new THREE.TubeGeometry(curveB, 34, 0.072, 6, false), matB),
+    new THREE.Mesh(new THREE.TubeGeometry(curveA, 22, 0.072, 6, false), matA),
+    new THREE.Mesh(new THREE.TubeGeometry(curveB, 22, 0.072, 6, false), matB),
   );
 
   const rungCount = 10;
@@ -310,7 +310,13 @@ function makeDnaHelix(height: number, radius: number): THREE.Group {
   return g;
 }
 
-export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; pulseTick?: number }) {
+export const PharmacyBg3D = memo(function PharmacyBg3D({
+  sceneId,
+  pulseTick = 0,
+}: {
+  sceneId: string;
+  pulseTick?: number;
+}) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
   const accentRef = useRef(0x2dd4bf);
@@ -318,10 +324,10 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
   const pulseImpulseRef = useRef(0);
 
   useEffect(() => {
-    if (sceneId === "up-claude" || sceneId === "final") accentRef.current = 0xd97757;
+    if (sceneId === "up-claude" || sceneId === "final") accentRef.current = 0xf97316;
     else if (sceneId === "up-gemini" || sceneId === "vs") accentRef.current = 0x3b82f6;
     else if (sceneId === "case") accentRef.current = 0xfb7185;
-    else accentRef.current = 0x2dd4bf;
+    else accentRef.current = 0xfacc15;
 
     isFightRef.current = sceneId === "r1" || sceneId === "r2";
     pulseImpulseRef.current = 1;
@@ -335,7 +341,7 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: false,
-        alpha: false,
+        alpha: true,
         powerPreference: "high-performance",
       });
     } catch {
@@ -344,32 +350,31 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
     }
 
     const isSw = isSoftwareRenderer(renderer);
-    // Cap background DPR cleanly for silky 60fps when foreground fighters also render WebGL
-    renderer.setPixelRatio(isSw ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
+    // Keep background overlay at 1x DPR so foreground WebGL & CSS flips remain locked at 60fps
+    renderer.setPixelRatio(1);
+    renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.15;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
     el.appendChild(renderer.domElement);
 
-    // Lighter, luminous Clinical Cobalt-Mist backdrop
+    // Transparent 3D overlay scene so the dark ambient video shows subtly behind floating 3D props
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1a3560);
-    scene.fog = new THREE.FogExp2(0x1c3966, 0.017);
 
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
     camera.position.set(0, 0, 18);
 
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a5f, 1.2);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.25);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
     keyLight.position.set(8, 12, 14);
-    const rimLeft = new THREE.PointLight(0x3b82f6, 16, 44);
+    const rimLeft = new THREE.PointLight(0x3b82f6, 18, 44);
     rimLeft.position.set(-12, 3, 5);
-    const rimRight = new THREE.PointLight(0xd97757, 14, 44);
+    const rimRight = new THREE.PointLight(0xf97316, 18, 44);
     rimRight.position.set(12, -1, 5);
-    const centerGlow = new THREE.PointLight(0x2dd4bf, 12, 38);
+    const centerGlow = new THREE.PointLight(0xfacc15, 13, 38);
     centerGlow.position.set(0, 1, -5);
     scene.add(hemi, keyLight, rimLeft, rimRight, centerGlow);
 
@@ -384,12 +389,12 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
 
     // Expanding diagnostic pulse wave ring triggered on slide flips and combat hits
     const pulseRingMat = new THREE.MeshBasicMaterial({
-      color: 0x7dd3fc,
+      color: 0xfacc15,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
     });
-    const pulseRing = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.04, 48), pulseRingMat);
+    const pulseRing = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.04, 32), pulseRingMat);
     pulseRing.position.set(0, 0, -6);
     scene.add(pulseRing);
 
@@ -399,11 +404,11 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
 
     const capsulePalettes: [number, number][] = [
       [0x3b82f6, 0xe2e8f0],
-      [0x2dd4bf, 0xf8fafc],
-      [0xd97757, 0xf1f5f9],
-      [0x60a5fa, 0x2dd4bf],
+      [0xfacc15, 0xf8fafc],
+      [0xf97316, 0xf1f5f9],
+      [0x60a5fa, 0xfacc15],
     ];
-    const vialColors = [0x38bdf8, 0xd97757, 0x2dd4bf, 0x60a5fa];
+    const vialColors = [0x3b82f6, 0xf97316, 0xfacc15, 0x60a5fa];
 
     for (let i = 0; i < 14; i++) {
       const side = i % 2 === 0 ? -1 : 1;
@@ -419,14 +424,14 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
       } else if (kind === 1) {
         meshGroup = makeMedicalVial(0.82 + (i % 2) * 0.14, vialColors[i % vialColors.length]!);
       } else if (kind === 2) {
-        meshGroup = makeDiagnosticLoupe(0.82 + (i % 2) * 0.14, i % 2 === 0 ? 0x38bdf8 : 0x2dd4bf);
+        meshGroup = makeDiagnosticLoupe(0.82 + (i % 2) * 0.14, i % 2 === 0 ? 0x3b82f6 : 0xfacc15);
       } else if (kind === 3) {
-        const crossColors = [0x2dd4bf, 0x60a5fa, 0xd97757, 0x38bdf8];
+        const crossColors = [0xfacc15, 0x3b82f6, 0xf97316, 0x60a5fa];
         meshGroup = makeMedicalCross(0.74 + (i % 2) * 0.16, crossColors[i % crossColors.length]!);
       } else if (kind === 4) {
-        meshGroup = makeScoredTablet(0.44 + (i % 2) * 0.08, i % 2 === 0 ? 0xe0f2fe : 0x99f6e4);
+        meshGroup = makeScoredTablet(0.44 + (i % 2) * 0.08, i % 2 === 0 ? 0x93c5fd : 0xfde047);
       } else {
-        meshGroup = makeBenzeneRing(0.7 + (i % 2) * 0.15, 0x7dd3fc, 0x2dd4bf);
+        meshGroup = makeBenzeneRing(0.7 + (i % 2) * 0.15, 0x60a5fa, 0xfacc15);
       }
 
       meshGroup.position.set(spreadX, spreadY, spreadZ);
@@ -458,10 +463,10 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
     const ptGeo = new THREE.BufferGeometry();
     ptGeo.setAttribute("position", new THREE.BufferAttribute(ptPos, 3));
     const ptMat = new THREE.PointsMaterial({
-      color: 0xa5f3fc,
-      size: 0.085,
+      color: 0xfde047,
+      size: 0.09,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.28,
     });
     const particles = new THREE.Points(ptGeo, ptMat);
     scene.add(particles);
@@ -493,45 +498,51 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
 
     const targetColor = new THREE.Color(accentRef.current);
     let ringPhase = 1;
-    const stopLoop = startThreeLoop(renderer, isSw, (elapsed, dt) => {
-      targetColor.setHex(accentRef.current);
-      centerGlow.color.lerp(targetColor, Math.min(1, dt * 3));
-      pulseRingMat.color.copy(centerGlow.color);
+    const stopLoop = startThreeLoop(
+      renderer,
+      isSw,
+      (elapsed, dt) => {
+        targetColor.setHex(accentRef.current);
+        centerGlow.color.lerp(targetColor, Math.min(1, dt * 3));
+        pulseRingMat.color.copy(centerGlow.color);
 
-      if (pulseImpulseRef.current > 0.5) {
-        pulseImpulseRef.current = 0;
-        ringPhase = 0;
-      }
-      ringPhase = Math.min(1, ringPhase + dt * 1.2);
-      pulseRing.scale.setScalar(0.85 + ringPhase * 6.2);
-      pulseRingMat.opacity = (1 - ringPhase) * 0.2;
+        if (pulseImpulseRef.current > 0.5) {
+          pulseImpulseRef.current = 0;
+          ringPhase = 0;
+        }
+        ringPhase = Math.min(1, ringPhase + dt * 1.2);
+        pulseRing.scale.setScalar(0.85 + ringPhase * 6.2);
+        pulseRingMat.opacity = (1 - ringPhase) * 0.2;
 
-      const fightBoost = isFightRef.current ? 1.8 : 1;
-      const surge = 1 + (1 - ringPhase) * 1.4;
+        const fightBoost = isFightRef.current ? 1.8 : 1;
+        const surge = 1 + (1 - ringPhase) * 1.4;
 
-      const targetZ = 18 - (1 - ringPhase) * 0.9;
-      camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 5);
-      camera.position.x += (mx * 1.6 - camera.position.x) * Math.min(1, dt * 3);
-      camera.position.y += (-my * 1.0 - camera.position.y) * Math.min(1, dt * 3);
-      camera.lookAt(0, 0, -4);
+        const targetZ = 18 - (1 - ringPhase) * 0.9;
+        camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 5);
+        camera.position.x += (mx * 1.6 - camera.position.x) * Math.min(1, dt * 3);
+        camera.position.y += (-my * 1.0 - camera.position.y) * Math.min(1, dt * 3);
+        camera.lookAt(0, 0, -4);
 
-      helixLeft.rotation.y += dt * 0.38 * fightBoost * surge;
-      helixLeft.position.y = Math.sin(elapsed * 0.7) * 0.3;
-      helixRight.rotation.y -= dt * 0.38 * fightBoost * surge;
-      helixRight.position.y = Math.cos(elapsed * 0.7) * 0.3;
+        helixLeft.rotation.y += dt * 0.38 * fightBoost * surge;
+        helixLeft.position.y = Math.sin(elapsed * 0.7) * 0.3;
+        helixRight.rotation.y -= dt * 0.38 * fightBoost * surge;
+        helixRight.position.y = Math.cos(elapsed * 0.7) * 0.3;
 
-      for (const b of bodies) {
-        b.group.position.y = b.baseY + Math.sin(elapsed * b.speed * fightBoost + b.phase) * b.ampY;
-        b.group.position.x =
-          b.baseX + Math.cos(elapsed * b.speed * 0.6 * fightBoost + b.phase) * b.ampX;
-        b.group.rotation.x += b.rotX * dt * surge;
-        b.group.rotation.y += b.rotY * dt * surge;
-        b.group.rotation.z += b.rotZ * dt * surge;
-      }
-      particles.rotation.y += dt * 0.028 * fightBoost * surge;
+        for (const b of bodies) {
+          b.group.position.y =
+            b.baseY + Math.sin(elapsed * b.speed * fightBoost + b.phase) * b.ampY;
+          b.group.position.x =
+            b.baseX + Math.cos(elapsed * b.speed * 0.6 * fightBoost + b.phase) * b.ampX;
+          b.group.rotation.x += b.rotX * dt * surge;
+          b.group.rotation.y += b.rotY * dt * surge;
+          b.group.rotation.z += b.rotZ * dt * surge;
+        }
+        particles.rotation.y += dt * 0.028 * fightBoost * surge;
 
-      renderer.render(scene, camera);
-    });
+        renderer.render(scene, camera);
+      },
+      { maxFps: 30 },
+    );
 
     return () => {
       stopLoop();
@@ -549,4 +560,4 @@ export function PharmacyBg3D({ sceneId, pulseTick = 0 }: { sceneId: string; puls
       {!fallback && <div ref={mountRef} className="bg-3d-canvas" />}
     </div>
   );
-}
+});

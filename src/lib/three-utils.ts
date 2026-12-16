@@ -16,12 +16,14 @@ export function startThreeLoop(
   renderer: THREE.WebGLRenderer,
   isSw: boolean,
   onFrame: (elapsedSec: number, dtSec: number) => void,
+  options?: { maxFps?: number },
 ): () => void {
   let disposed = false;
   let rafId = 0;
   let timerId = 0;
   const startMs = performance.now();
-  let lastMs = startMs;
+  let lastRenderMs = startMs;
+  const minIntervalMs = options?.maxFps ? 1000 / options.maxFps : 0;
   const gl = renderer.getContext() as WebGL2RenderingContext;
 
   const scheduleNext = () => {
@@ -63,8 +65,13 @@ export function startThreeLoop(
 
   const tick = (now: number) => {
     if (disposed) return;
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastMs) / 1000));
-    lastMs = now;
+    const elapsedSinceRender = now - lastRenderMs;
+    if (minIntervalMs > 0 && elapsedSinceRender < minIntervalMs - 1) {
+      rafId = window.requestAnimationFrame(tick);
+      return;
+    }
+    const dt = Math.min(0.08, Math.max(0.001, elapsedSinceRender / 1000));
+    lastRenderMs = now;
     onFrame((now - startMs) / 1000, dt);
     scheduleNext();
   };

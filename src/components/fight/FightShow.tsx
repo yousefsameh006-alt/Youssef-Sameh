@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Maximize2,
   Minimize2,
@@ -40,6 +40,58 @@ const SCENES = [
   { id: "moves", label: "10 Moves", steps: MOVES_STEPS, autoMs: 2400 },
   { id: "thanks", label: "Thank you", steps: 1, autoMs: 999999 },
 ] as const;
+
+const BG_VIDEO_SRC = "/assets/aistudio/motionsites-background-98f359af__1__4ca03b98.mp4";
+
+function createVideoSrc(): { url: string; revoke: boolean } {
+  if (
+    typeof window === "undefined" ||
+    typeof URL.createObjectURL !== "function" ||
+    !BG_VIDEO_SRC.startsWith("data:")
+  ) {
+    return { url: BG_VIDEO_SRC, revoke: false };
+  }
+  try {
+    const commaIdx = BG_VIDEO_SRC.indexOf(",");
+    if (commaIdx < 0) return { url: BG_VIDEO_SRC, revoke: false };
+    const header = BG_VIDEO_SRC.slice(5, commaIdx);
+    const mime = header.split(";")[0] || "video/mp4";
+    const bin = atob(BG_VIDEO_SRC.slice(commaIdx + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mime });
+    return { url: URL.createObjectURL(blob), revoke: true };
+  } catch {
+    return { url: BG_VIDEO_SRC, revoke: false };
+  }
+}
+
+const BgVideo = memo(function BgVideo() {
+  const { url, revoke } = useMemo(() => createVideoSrc(), []);
+
+  useEffect(() => {
+    return () => {
+      if (revoke) URL.revokeObjectURL(url);
+    };
+  }, [revoke, url]);
+
+  return (
+    <video
+      className="bg-video"
+      src={url}
+      autoPlay
+      loop
+      muted
+      playsInline
+      preload="auto"
+      disablePictureInPicture
+      disableRemotePlayback
+      aria-hidden="true"
+    />
+  );
+});
 
 export function FightShow() {
   const [scene, setScene] = useState(0);
@@ -266,6 +318,8 @@ export function FightShow() {
 
   return (
     <div className={`show scene-${cur.id}`}>
+      <BgVideo />
+      <div className="bg-dark-veil" aria-hidden="true" />
       <PharmacyBg3D sceneId={cur.id} pulseTick={scene * 100 + sub} />
       <div className="bg-tint" />
       <div className="vignette" />

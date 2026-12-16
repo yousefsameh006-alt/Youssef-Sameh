@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { disposeObject3D, isSoftwareRenderer, startThreeLoop } from "@/lib/three-utils";
 
 export type FighterAction =
@@ -63,13 +62,13 @@ export function Logo3D({
       className={`svg-brand-icon ${className}`}
       aria-label="Claude mascot icon"
     >
-      <rect x="8" y="4" width="48" height="28" rx="4" fill="#d26e4e" />
-      <rect x="2" y="14" width="8" height="10" rx="2" fill="#d26e4e" />
-      <rect x="54" y="14" width="8" height="10" rx="2" fill="#d26e4e" />
-      <rect x="14" y="31" width="6" height="11" rx="2" fill="#d26e4e" />
-      <rect x="23" y="31" width="6" height="11" rx="2" fill="#d26e4e" />
-      <rect x="35" y="31" width="6" height="11" rx="2" fill="#d26e4e" />
-      <rect x="44" y="31" width="6" height="11" rx="2" fill="#d26e4e" />
+      <rect x="8" y="4" width="48" height="28" rx="4" fill="#f26b29" />
+      <rect x="2" y="14" width="8" height="10" rx="2" fill="#f26b29" />
+      <rect x="54" y="14" width="8" height="10" rx="2" fill="#f26b29" />
+      <rect x="14" y="31" width="6" height="11" rx="2" fill="#f26b29" />
+      <rect x="23" y="31" width="6" height="11" rx="2" fill="#f26b29" />
+      <rect x="35" y="31" width="6" height="11" rx="2" fill="#f26b29" />
+      <rect x="44" y="31" width="6" height="11" rx="2" fill="#f26b29" />
       <rect x="18" y="11" width="5" height="9" rx="1.5" fill="#ffffff" />
       <rect x="41" y="11" width="5" height="9" rx="1.5" fill="#ffffff" />
     </svg>
@@ -88,24 +87,16 @@ function buildGeminiStarGroup() {
   // Smooth rounded-tip astroid/superellipse contour: |x/R|^p + |y/R|^p = 1 with p = 0.56
   // plus gentle tip softening so all 4 points have crisp, clean rounded caps like the official logo.
   const pts: THREE.Vector2[] = [];
-  const samples = 240;
+  const samples = 112;
   const p = 0.56;
   for (let i = 0; i < samples; i++) {
     const t = (i / samples) * Math.PI * 2;
     const cx = Math.cos(t);
     const sy = Math.sin(t);
-    const sx = Math.sign(cx) * Math.pow(Math.abs(cx), 2 / p - 2) * cx;
-    const yy = Math.sign(sy) * Math.pow(Math.abs(sy), 2 / p - 2) * sy;
-    // Polar astroid with subtle round tip floor
     const denom = Math.pow(Math.pow(Math.abs(cx), p) + Math.pow(Math.abs(sy), p), 1 / p);
     const r = R / denom;
-    // Slightly round only the outermost 3% of each tip so bevels never pinch
     const tipSoft = Math.min(r, R * 0.965);
-    const px = cx * tipSoft;
-    const py = sy * tipSoft;
-    void sx;
-    void yy;
-    pts.push(new THREE.Vector2(px, py));
+    pts.push(new THREE.Vector2(cx * tipSoft, sy * tipSoft));
   }
 
   shape.moveTo(pts[0]!.x, pts[0]!.y);
@@ -119,8 +110,8 @@ function buildGeminiStarGroup() {
     bevelEnabled: true,
     bevelThickness: 0.13,
     bevelSize: 0.08,
-    bevelSegments: 10,
-    curveSegments: 64,
+    bevelSegments: 4,
+    curveSegments: 20,
   });
   starGeo.center();
 
@@ -188,15 +179,15 @@ function buildClaudeMascotGroup() {
   const bodyRig = new THREE.Group();
   mascotRoot.add(bodyRig);
 
-  // Grounded, authentic Anthropic warm terracotta (rich satin finish, not neon-lit)
+  // Vibrant Claude Orange satin finish matching the model side identity
   const terracottaMat = new THREE.MeshPhysicalMaterial({
-    color: 0xd26e4e,
+    color: 0xf26b29,
     emissive: 0x000000,
     emissiveIntensity: 0,
-    roughness: 0.44,
-    metalness: 0.02,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.28,
+    roughness: 0.4,
+    metalness: 0.04,
+    clearcoat: 0.26,
+    clearcoatRoughness: 0.24,
   });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
@@ -282,9 +273,9 @@ function Fighter3DCanvas({ side, action }: { side: "gemini" | "claude"; action: 
     }
 
     const isSw = isSoftwareRenderer(renderer);
-    renderer.setPixelRatio(isSw ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(isSw ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = side === "gemini" ? 1.08 : 0.96;
+    renderer.toneMappingExposure = side === "gemini" ? 1.12 : 1.04;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
@@ -292,21 +283,19 @@ function Fighter3DCanvas({ side, action }: { side: "gemini" | "claude"; action: 
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = side === "gemini" ? 0.85 : 0.52;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
     camera.position.set(0, 0.08, 6.2);
     camera.lookAt(0, 0, 0);
 
-    const key = new THREE.DirectionalLight(0xffffff, side === "gemini" ? 1.35 : 1.15);
+    const key = new THREE.DirectionalLight(0xffffff, side === "gemini" ? 1.85 : 1.55);
     key.position.set(3.5, 5, 7);
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.55);
-    const rim = new THREE.PointLight(side === "gemini" ? 0x60a5fa : 0xe89578, 8, 16);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.85);
+    fill.position.set(-4, -2, 5);
+    const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x1e293b, 0.95);
+    const rim = new THREE.PointLight(side === "gemini" ? 0x3b82f6 : 0xf97316, 11, 16);
     rim.position.set(side === "gemini" ? -4 : 4, 2, 3);
-    scene.add(key, hemi, rim);
+    scene.add(key, fill, hemi, rim);
 
     const geminiObj = side === "gemini" ? buildGeminiStarGroup() : null;
     const claudeObj = side === "claude" ? buildClaudeMascotGroup() : null;
@@ -343,13 +332,18 @@ function Fighter3DCanvas({ side, action }: { side: "gemini" | "claude"; action: 
 
         if (act === "attack" || act === "finisher") {
           mainMat.emissive.setHex(0x2563eb);
-          mainMat.emissiveIntensity = 0.32;
+          mainMat.emissiveIntensity = 0.36;
           root.rotation.z = Math.sin(t * 14) * 0.08;
           root.scale.setScalar(act === "finisher" ? 1.15 : 1.07);
+        } else if (act === "clash") {
+          mainMat.emissive.setHex(0x3b82f6);
+          mainMat.emissiveIntensity = 0.42;
+          root.rotation.z = -0.14 + Math.sin(t * 22) * 0.08;
+          root.scale.setScalar(1.06);
         } else if (act === "hurt") {
-          const flash = elapsedAct > 0.35 && elapsedAct < 0.75 ? 1 : 0;
+          const flash = elapsedAct > 0.35 && elapsedAct < 0.78 ? 1 : 0;
           mainMat.emissive.setHex(flash ? 0xf43f5e : 0x0f2b6b);
-          mainMat.emissiveIntensity = flash ? 0.85 : 0.12;
+          mainMat.emissiveIntensity = flash ? 0.92 : 0.12;
           root.rotation.z = Math.sin(t * 28) * 0.16;
           root.scale.setScalar(0.95);
         } else if (act === "dead") {
@@ -386,13 +380,20 @@ function Fighter3DCanvas({ side, action }: { side: "gemini" | "claude"; action: 
           bodyRig.rotation.z = 0.16;
           leftArmPivot.rotation.z = 0.8 + Math.sin(beat * 1.6) * 0.45;
           rightArmPivot.rotation.z = -0.25 + Math.cos(beat * 1.6) * 0.3;
-          mainMat.emissive.setHex(0xd26e4e);
-          mainMat.emissiveIntensity = 0.18;
+          mainMat.emissive.setHex(0xf97316);
+          mainMat.emissiveIntensity = 0.28;
           root.scale.setScalar(act === "finisher" ? 1.34 : 1.29);
+        } else if (act === "clash") {
+          bodyRig.rotation.z = 0.12 + Math.sin(t * 20) * 0.06;
+          leftArmPivot.rotation.z = 0.95;
+          rightArmPivot.rotation.z = -0.5;
+          mainMat.emissive.setHex(0xf97316);
+          mainMat.emissiveIntensity = 0.34;
+          root.scale.setScalar(1.28);
         } else if (act === "hurt") {
-          const flash = elapsedAct > 0.35 && elapsedAct < 0.75 ? 1 : 0;
+          const flash = elapsedAct > 0.35 && elapsedAct < 0.78 ? 1 : 0;
           mainMat.emissive.setHex(flash ? 0xf43f5e : 0x000000);
-          mainMat.emissiveIntensity = flash ? 0.65 : 0;
+          mainMat.emissiveIntensity = flash ? 0.72 : 0;
           bodyRig.rotation.z = -0.24;
           root.scale.setScalar(1.18);
         } else if (act === "dizzy") {
@@ -407,8 +408,8 @@ function Fighter3DCanvas({ side, action }: { side: "gemini" | "claude"; action: 
           mainMat.emissiveIntensity = 0;
           root.scale.setScalar(1.05);
         } else {
-          mainMat.emissive.setHex(act === "charged" ? 0x9a3412 : 0x000000);
-          mainMat.emissiveIntensity = act === "charged" ? 0.12 : 0;
+          mainMat.emissive.setHex(act === "charged" ? 0xea580c : 0x000000);
+          mainMat.emissiveIntensity = act === "charged" ? 0.18 : 0;
           bodyRig.rotation.z = Math.sin(beat) * 0.05;
           leftArmPivot.rotation.z = 0.28 + Math.sin(beat) * 0.32;
           rightArmPivot.rotation.z = -0.28 - Math.sin(beat) * 0.32;
@@ -435,8 +436,6 @@ function Fighter3DCanvas({ side, action }: { side: "gemini" | "claude"; action: 
       ro.disconnect();
       renderer.domElement.removeEventListener("webglcontextlost", onLost);
       disposeObject3D(scene);
-      envTex.dispose();
-      pmrem.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === el) el.removeChild(renderer.domElement);
     };

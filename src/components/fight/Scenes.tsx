@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   BadgeCheck,
   Check,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Image as ImageIcon,
   LayoutGrid,
@@ -18,6 +20,7 @@ import { sfx } from "@/lib/sfx";
 import caseImg from "@/assets/case_leg.jpg.asset.json";
 import { DancingClaude3D } from "./DancingClaude3D";
 import { Fighter, Logo3D, NAMES } from "./Fighter";
+import { MovesStage3D } from "./MovesStage3D";
 import { PillHook3D } from "./PillHook3D";
 
 const MOVE_ICONS = [
@@ -279,172 +282,196 @@ export function FinalScene() {
   );
 }
 
+const MOVE_SHORT_LABELS = [
+  "Be Specific",
+  "Define Role",
+  "Full Context",
+  "Requirements",
+  "Negative Rules",
+  "Output Format",
+  "Visual Refs",
+  "Detail Level",
+  "Verification",
+  "Iterate",
+] as const;
+
 export const MOVES_STEPS = CONTENT.moves.length;
 export function MovesScene({ sub }: { sub: number }) {
+  const total = CONTENT.moves.length;
   const [selected, setSelected] = useState(sub);
-  const [rotStep, setRotStep] = useState(sub);
+  const [sweepKey, setSweepKey] = useState(0);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   useEffect(() => {
     setSelected(sub);
-    setRotStep((prev) => {
-      const n = CONTENT.moves.length;
-      const curMod = ((prev % n) + n) % n;
-      let diff = sub - curMod;
-      if (diff > n / 2) diff -= n;
-      if (diff < -n / 2) diff += n;
-      return prev + diff;
-    });
+    setSweepKey((k) => k + 1);
+    setTilt({ rx: 0, ry: 0 });
     sfx.blip();
   }, [sub]);
 
   const selectMove = (idx: number) => {
-    const n = CONTENT.moves.length;
-    const norm = ((idx % n) + n) % n;
-    setRotStep((prev) => {
-      const curMod = ((prev % n) + n) % n;
-      let diff = norm - curMod;
-      if (diff > n / 2) diff -= n;
-      if (diff < -n / 2) diff += n;
-      return prev + diff;
-    });
+    const norm = ((idx % total) + total) % total;
+    if (norm === selected) return;
     setSelected(norm);
-    sfx.blip();
+    setSweepKey((k) => k + 1);
+    setTilt({ rx: 0, ry: 0 });
+    sfx.whoosh();
   };
 
-  const current = CONTENT.moves[selected] ?? CONTENT.moves[0]!;
-  const [curTitle, curDesc, curTip] = current;
-  const ActiveIcon = MOVE_ICONS[selected] ?? Target;
-  const wheelDeg = -rotStep * 36;
-  const arcRadius = 45;
-  const arcCirc = 2 * Math.PI * arcRadius;
-  const arcOffset = arcCirc * (1 - (selected + 1) / CONTENT.moves.length);
+  const handleActivePointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    setTilt({
+      rx: Number((-ny * 7).toFixed(2)),
+      ry: Number((nx * 9).toFixed(2)),
+    });
+  };
+
+  const handleActivePointerLeave = () => {
+    setTilt({ rx: 0, ry: 0 });
+  };
+
+  const getCircularOffset = (i: number) => {
+    let diff = i - selected;
+    if (diff > total / 2) diff -= total;
+    if (diff < -total / 2) diff += total;
+    return diff;
+  };
 
   return (
     <div className="moves-scene">
-      <div className="moves-head">
-        <span className="kicker">Prompt Playbook</span>
+      <MovesStage3D activeIndex={selected} total={total} />
+
+      <header className="moves-head">
+        <div className="moves-head-top">
+          <span className="kicker">Prompt Playbook</span>
+          <span className="moves-counter tabular-nums">
+            MOVE {String(selected + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+          </span>
+        </div>
         <h2>10 Moves to Improve Your AI Prompts</h2>
-      </div>
+      </header>
 
-      <div className="moves-dial-layout">
-        <div className="moves-orbit-wrap">
-          <div className="orbit-pointer" aria-hidden>
-            <span className="orbit-pointer-dot" />
-          </div>
+      <div className="moves-stage-viewport">
+        <button
+          type="button"
+          className="moves-arrow moves-arrow-prev"
+          onClick={() => selectMove(selected - 1)}
+          aria-label="Previous move"
+        >
+          <ChevronLeft size={22} />
+        </button>
 
-          <svg className="moves-svg-dial" viewBox="0 0 100 100" aria-hidden>
-            <circle className="dial-track-bg" cx="50" cy="50" r={arcRadius} />
-            <circle
-              className="dial-track-arc"
-              cx="50"
-              cy="50"
-              r={arcRadius}
-              strokeDasharray={arcCirc}
-              strokeDashoffset={arcOffset}
-            />
-          </svg>
+        <div className="moves-carousel" role="region" aria-label="10 Moves 3D Showcase">
+          {CONTENT.moves.map(([title, desc, tip], i) => {
+            const offset = getCircularOffset(i);
+            const abs = Math.abs(offset);
+            const isActive = offset === 0;
+            const isClickableSide = abs === 1;
+            const Icon = MOVE_ICONS[i] ?? Target;
 
-          <div className="moves-wheel" style={{ transform: `rotate(${wheelDeg}deg)` }}>
-            <div className="moves-wheel-track" aria-hidden />
-            {CONTENT.moves.map(([title], i) => {
-              const angle = i * 36;
-              return (
-                <div
-                  key={`sp-${title}`}
-                  className="orbit-spoke"
-                  style={{ transform: `rotate(${angle}deg)` }}
-                  aria-hidden
-                >
-                  <span className={`spoke-line ${i === selected ? "active" : ""}`} />
+            const tx =
+              offset === 0 ? 0 : Math.sign(offset) * (abs === 1 ? 310 : abs === 2 ? 495 : 600);
+            const tz = offset === 0 ? 24 : abs === 1 ? -95 : abs === 2 ? -210 : -340;
+            const ry = offset === 0 ? tilt.ry : -Math.sign(offset) * (abs === 1 ? 22 : 36);
+            const rx = isActive ? tilt.rx : 0;
+            const sc = isActive ? 1 : abs === 1 ? 0.8 : abs === 2 ? 0.62 : 0.48;
+            const opacity = isActive ? 1 : abs === 1 ? 0.65 : abs === 2 ? 0.22 : 0;
+
+            return (
+              <article
+                key={title}
+                onClick={isClickableSide ? () => selectMove(i) : undefined}
+                onPointerMove={isActive ? handleActivePointerMove : undefined}
+                onPointerLeave={isActive ? handleActivePointerLeave : undefined}
+                aria-hidden={abs > 2}
+                className={`move-card-3d ${isActive ? "is-active" : ""} ${
+                  isClickableSide ? "is-side" : ""
+                } ${i < selected ? "is-done" : ""}`}
+                style={{
+                  transform: `translate3d(${tx}px, ${abs * 6}px, ${tz}px) rotateY(${ry}deg) rotateX(${rx}deg) scale(${sc})`,
+                  opacity,
+                  visibility: abs > 2 ? "hidden" : "visible",
+                  zIndex: 20 - abs,
+                  pointerEvents: abs <= 1 ? "auto" : "none",
+                }}
+              >
+                <div className="move-card-sheen" key={isActive ? `sw-${sweepKey}` : undefined} />
+                <span className="move-corner tl" aria-hidden />
+                <span className="move-corner tr" aria-hidden />
+                <span className="move-corner bl" aria-hidden />
+                <span className="move-corner br" aria-hidden />
+
+                <div className="move-card-top">
+                  <div className="move-emblem">
+                    <Icon size={22} aria-hidden />
+                  </div>
+                  <div className="move-index-block">
+                    <span className="move-index-label">COMBO MOVE</span>
+                    <strong className="move-index-num tabular-nums">
+                      {String(i + 1).padStart(2, "0")}
+                    </strong>
+                  </div>
                 </div>
-              );
-            })}
-            {CONTENT.moves.map(([title], i) => {
-              const angle = i * 36;
-              const isActive = i === selected;
-              const isDone = i < selected;
-              const Icon = MOVE_ICONS[i] ?? Target;
-              return (
-                <button
-                  type="button"
-                  key={title}
-                  onClick={() => selectMove(i)}
-                  className={`orbit-node ${isActive ? "active" : isDone ? "done" : ""}`}
-                  style={{
-                    transform: `rotate(${angle}deg) translateY(calc(-1 * var(--orbit-r))) rotate(${-angle - wheelDeg}deg)${isActive ? " scale(1.16)" : ""}`,
-                  }}
-                  aria-label={`Move ${i + 1}: ${title}`}
-                  title={`${i + 1}. ${title}`}
-                >
-                  <Icon size={14} className="orbit-node-ico" aria-hidden />
-                  <span className="orbit-node-num">{String(i + 1).padStart(2, "0")}</span>
-                </button>
-              );
-            })}
-          </div>
 
-          <button
-            type="button"
-            className="moves-dial-core"
-            onClick={() => selectMove(selected + 1)}
-            aria-label="Rotate dial to next move"
-          >
-            <div className="core-ring" aria-hidden />
-            <div className="core-glow" aria-hidden />
-            <ActiveIcon size={30} className="core-icon" />
-            <span className="core-num">{String(selected + 1).padStart(2, "0")}</span>
-            <span className="core-tap">TAP TO ROTATE ↻</span>
-          </button>
+                <h3 className="move-card-title">{title}</h3>
+                <p className="move-card-desc">{desc}</p>
+
+                <div className="move-card-divider" aria-hidden />
+
+                <div className="move-card-example">
+                  <span className="move-example-label">Clinical Example</span>
+                  <p>{tip}</p>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
-        <article className="move-spotlight" key={selected}>
-          <div className="move-spot-progress" aria-hidden>
-            <div
-              className="move-spot-progress-fill"
-              style={{ width: `${((selected + 1) / CONTENT.moves.length) * 100}%` }}
-            />
-          </div>
-          <div className="move-spot-meta">
-            <span>MOVE {selected + 1} OF 10</span>
-            <div className="move-spot-nav">
-              <button
-                type="button"
-                className="spot-step-btn"
-                onClick={() => selectMove(selected - 1)}
-                aria-label="Previous move"
-              >
-                ◀
-              </button>
-              <button
-                type="button"
-                className="spot-step-btn"
-                onClick={() => selectMove(selected + 1)}
-                aria-label="Next move"
-              >
-                ▶
-              </button>
-            </div>
-          </div>
-          <h3>{curTitle}</h3>
-          <p className="move-spot-desc">{curDesc}</p>
-          <p className="move-spot-tip">
-            <strong>Clinical Example:</strong> {curTip}
-          </p>
-          <div className="move-dots-row" role="tablist" aria-label="Select move">
-            {CONTENT.moves.map(([title], i) => (
+        <button
+          type="button"
+          className="moves-arrow moves-arrow-next"
+          onClick={() => selectMove(selected + 1)}
+          aria-label="Next move"
+        >
+          <ChevronRight size={22} />
+        </button>
+      </div>
+
+      <div className="moves-command-dock" role="tablist" aria-label="Select move">
+        <div className="moves-dock-track" aria-hidden>
+          <div
+            className="moves-dock-fill"
+            style={{ transform: `scaleX(${(selected + 1) / total})` }}
+          />
+        </div>
+        <div className="moves-dock-grid">
+          {CONTENT.moves.map(([title], i) => {
+            const Icon = MOVE_ICONS[i] ?? Target;
+            const isActive = i === selected;
+            const isDone = i < selected;
+            return (
               <button
                 type="button"
                 key={title}
                 role="tab"
-                aria-selected={i === selected}
+                aria-selected={isActive}
                 onClick={() => selectMove(i)}
-                className={`move-step-pill ${i === selected ? "active" : ""}`}
+                title={`${i + 1}. ${title}`}
+                className={`dock-move-btn ${isActive ? "active" : isDone ? "done" : ""}`}
               >
-                {i + 1}
+                <span className="dock-move-head">
+                  <Icon size={13} aria-hidden />
+                  <span className="dock-move-num tabular-nums">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </span>
+                <span className="dock-move-name">{MOVE_SHORT_LABELS[i] ?? title}</span>
               </button>
-            ))}
-          </div>
-        </article>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
